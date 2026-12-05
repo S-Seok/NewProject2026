@@ -244,7 +244,7 @@
 python3 scripts/fetch_prices.py            # 1) 시세·분배금·환율 받기 → data/prices/
 python3 -m unittest discover -s tests      # 2) 엔진 손계산 테스트 (6개)
 python3 scripts/run_committee_backtest.py  # 3) 후보 15개 → results/committee_2026-12-05.json
-python3 scripts/run_sensitivity.py         # 4) 민감도 79건 → results/sensitivity_2026-12-05.json
+python3 scripts/run_sensitivity.py         # 4) 민감도 77건 → results/sensitivity_2026-12-05.json
 ```
 - 비용·세금 값: `config/backtest_costs_2026.json` (출처와 함께 적어 둠)
 - 엔진: `trader/backtest/` (data, engine, strategies, metrics). 외부 패키지 없이 Python 표준 라이브러리만 사용
