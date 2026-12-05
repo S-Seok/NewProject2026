@@ -1,0 +1,28 @@
+{
+  "_설명": "백테스트 비용·세금 값 (2026년 기준). 세법·수수료가 바뀌면 이 파일만 고칩니다. 출처와 확인일은 각 항목의 _src.",
+  "domestic": {
+    "commission": 0.00015,
+    "_src_commission": "토스증권 국내주식 기본 0.015% 가정. 실제 값은 토스 API GET /api/v1/commissions 로 다시 확인 (미확인)",
+    "slippage": 0.0005,
+    "_src_slippage": "가정: 다음 날 시가 체결 시 호가 차이·충격 0.05%",
+    "transaction_tax_etf": 0.0,
+    "_src_tax": "국내 상장 ETF 매도는 증권거래세 면제",
+    "dividend_tax": 0.154,
+    "other_etf_gain_tax": 0.154,
+    "_src_other_etf": "국내 상장 기타 ETF(채권·금·해외지수 등) 매매차익은 배당소득 15.4%. 실제로는 과표기준가 증가분과 매매차익 중 작은 값에 과세되지만 여기서는 매매차익 전체로 계산(보수적)",
+    "stock_etf_gain_tax": 0.0
+  },
+  "overseas": {
+    "commission": 0.001,
+    "_src_commission": "토스증권 해외주식 0.1% (2026년 이벤트 요율, bullstory.io 2026 정리 기준)",
+    "slippage": 0.0005,
+    "sec_fee_sell": 0.0000206,
+    "_src_sec_fee": "SEC Section 31 $20.60/백만달러, 2026-04-04부터 (sec.gov fee rate advisory 2026-2)",
+    "fx_spread": 0.0005,
+    "_src_fx": "토스증권 평일 주간 환전 95% 우대 시 0.05% (야간·주말 0.5%)",
+    "dividend_withholding": 0.15,
+    "capital_gains_tax": 0.22,
+    "capital_gains_deduction_krw": 2500000,
+    "_src_cgt": "해외주식 양도소득세: 연간 순이익(이익-손실)에서 250만원 공제 후 22%. 원화 환산 손익 기준"
+  }
+}

@@ -1,0 +1,142 @@
+"""백테스트용 공개 시세 내려받기 (주문·계좌와 무관, 조회 전용).
+
+실행: python3 scripts/fetch_prices.py
+결과: data/prices/<심볼>.csv, data/prices/<심볼>_div.csv, data/prices/fx_usdkrw_fred.csv,
+      data/prices/manifest.json (언제, 어디서 받았는지)
+
+- 시세·분배금: 야후 파이낸스 공개 차트 API (일봉, 분할 반영 가격 + 배당 이벤트)
+- 원·달러 환율: 미국 연준 FRED DEXKOUS (정오 기준 환율, 일별)
+- 외부 패키지 없이 Python 3.9+ 표준 라이브러리만 사용합니다.
+- data/ 폴더는 .gitignore 에 있어 GitHub에 올라가지 않습니다(데이터 재배포 금지).
+"""
+import csv
+import datetime as dt
+import json
+import sys
+import time
+import urllib.parse
+import urllib.request
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+OUT = ROOT / "data" / "prices"
+
+SYMBOLS = [
+    # 미국 상장 ETF
+    "SPY", "EFA", "AGG", "IEF", "TLT", "GLD", "BIL", "SHY", "IAU",
+    # 국내 상장 ETF
+    "069500.KS",  # KODEX 200
+    "102110.KS",  # TIGER 200 (데이터 교차 확인용)
+    "114260.KS",  # KODEX 국고채3년
+    "148070.KS",  # KOSEF 국고채10년
+    "132030.KS",  # KODEX 골드선물(H)
+    "411060.KS",  # ACE KRX금현물
+    # 지수·환율 (교차 확인용)
+    "^GSPC", "^KS11", "KRW=X",
+]
+START = 946684800  # 2000-01-01
+UA = {"User-Agent": "Mozilla/5.0 (backtest data fetch)"}
+
+
+def get(url):
+    req = urllib.request.Request(url, headers=UA)
+    for attempt in range(4):
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r:
+                return r.read().decode("utf-8")
+        except Exception as e:  # 네트워크 일시 오류는 잠시 후 재시도
+            if attempt == 3:
+                raise
+            print(f"  재시도 {attempt + 1}: {e}")
+            time.sleep(3 * (attempt + 1))
+
+
+def fetch_yahoo(sym):
+    end = int(time.time()) + 86400
+    q = urllib.parse.urlencode({"period1": START, "period2": end, "interval": "1d",
+                                "events": "div,split", "includeAdjustedClose": "true"})
+    url = f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(sym)}?{q}"
+    j = json.loads(get(url))["chart"]["result"][0]
+    tz = j["meta"].get("gmtoffset", 0)
+    q0 = j["indicators"]["quote"][0]
+    adj = j["indicators"].get("adjclose", [{}])[0].get("adjclose") or q0["close"]
+    rows = []
+    for i, t in enumerate(j.get("timestamp", [])):
+        c = q0["close"][i]
+        if c is None:
+            continue
+        d = dt.datetime.utcfromtimestamp(t + tz).date().isoformat()
+        o = q0["open"][i] if q0["open"][i] is not None else c
+        rows.append([d, o, q0["high"][i], q0["low"][i], c, adj[i], q0["volume"][i]])
+    # 같은 날짜가 두 번 오면 마지막 값 사용
+    dedup = {}
+    for r in rows:
+        dedup[r[0]] = r
+    rows = [dedup[k] for k in sorted(dedup)]
+    divs = []
+    for ev in (j.get("events", {}).get("dividends", {}) or {}).values():
+        d = dt.datetime.utcfromtimestamp(ev["date"] + tz).date().isoformat()
+        divs.append([d, ev["amount"]])
+    splits = []
+    for ev in (j.get("events", {}).get("splits", {}) or {}).values():
+        d = dt.datetime.utcfromtimestamp(ev["date"] + tz).date().isoformat()
+        splits.append([d, ev.get("numerator"), ev.get("denominator")])
+    return url, rows, sorted(divs), sorted(splits), j["meta"].get("currency")
+
+
+def fetch_fred(series="DEXKOUS"):
+    url = f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={series}"
+    text = get(url)
+    rows = []
+    for line in text.splitlines()[1:]:
+        d, v = line.split(",")
+        if v not in (".", ""):
+            rows.append([d, float(v)])
+    return url, rows
+
+
+def main():
+    OUT.mkdir(parents=True, exist_ok=True)
+    manifest = {"fetched_at_utc": dt.datetime.utcnow().isoformat(timespec="seconds") + "Z", "files": {}}
+    ok = True
+    for sym in SYMBOLS:
+        name = sym.replace("^", "IDX_").replace("=", "_")
+        try:
+            url, rows, divs, splits, ccy = fetch_yahoo(sym)
+        except Exception as e:
+            print(f"[실패] {sym}: {e}")
+            ok = False
+            continue
+        with open(OUT / f"{name}.csv", "w", newline="") as f:
+            w = csv.writer(f)
+            w.writerow(["date", "open", "high", "low", "close", "adjclose", "volume"])
+            w.writerows(rows)
+        with open(OUT / f"{name}_div.csv", "w", newline="") as f:
+            w = csv.writer(f)
+            w.writerow(["ex_date", "amount"])
+            w.writerows(divs)
+        manifest["files"][name] = {"symbol": sym, "source": url.split("?")[0], "currency": ccy,
+                                   "rows": len(rows), "first": rows[0][0] if rows else None,
+                                   "last": rows[-1][0] if rows else None, "dividends": len(divs),
+                                   "splits": splits}
+        print(f"[완료] {sym}: {len(rows)}일, 분배금 {len(divs)}건, {rows[0][0]}~{rows[-1][0]}")
+        time.sleep(1)
+    try:
+        url, rows = fetch_fred()
+        with open(OUT / "fx_usdkrw_fred.csv", "w", newline="") as f:
+            w = csv.writer(f)
+            w.writerow(["date", "krw_per_usd"])
+            w.writerows(rows)
+        manifest["files"]["fx_usdkrw_fred"] = {"source": url, "rows": len(rows),
+                                               "first": rows[0][0], "last": rows[-1][0]}
+        print(f"[완료] FRED DEXKOUS: {len(rows)}일, {rows[0][0]}~{rows[-1][0]}")
+    except Exception as e:
+        print(f"[실패] FRED DEXKOUS: {e}")
+        ok = False
+    (OUT / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2))
+    print("모두 완료" if ok else "일부 실패 (위 [실패] 줄 확인)")
+    return 0 if ok else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
