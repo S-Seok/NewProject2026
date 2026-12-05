@@ -1,0 +1,7 @@
+# 비밀 키는 절대 커밋하지 않음
+.env
+*.token
+__pycache__/
+.venv/
+data/
+logs/
