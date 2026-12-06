@@ -37,8 +37,9 @@ class Costs:
 class Context:
     """전략이 보는 창. d 이후의 가격은 볼 수 없습니다."""
 
-    def __init__(self, series):
+    def __init__(self, series, fx=None):
         self.series = series
+        self.fx = fx
         self.today = None
 
     def _i(self, name):
@@ -74,6 +75,34 @@ class Context:
         if len(out) < n:
             return None
         return list(reversed(out))
+
+    def month_end_dates(self, name, n):
+        """month_end_closes 와 같은 시점들의 날짜."""
+        s = self.series[name]
+        i = self._i(name)
+        out = [s.dates[i]]
+        cur = s.dates[i][:7]
+        j = i - 1
+        while j >= 0 and len(out) < n:
+            if s.dates[j][:7] != cur:
+                out.append(s.dates[j])
+                cur = s.dates[j][:7]
+            j -= 1
+        if len(out) < n:
+            return None
+        return list(reversed(out))
+
+    def total_return(self, name, months, skip=0, in_krw=False):
+        """skip 개월 전 월말 기준으로 과거 months 개월 총수익(분배금 포함). in_krw 면 달러 자산을 원화로 환산."""
+        xs = self.month_end_closes(name, months + skip + 1, field="adj")
+        if xs is None:
+            return None
+        end, start = xs[-1 - skip], xs[0]
+        r = end / start
+        if in_krw and self.series[name].currency == "USD" and self.fx is not None:
+            ds = self.month_end_dates(name, months + skip + 1)
+            r *= self.fx.on(ds[-1 - skip]) / self.fx.on(ds[0])
+        return r - 1
 
     def is_month_end(self, name):
         return self.series[name].is_month_end(self.today)
@@ -279,7 +308,7 @@ class Backtest:
         self.trade_log = []
         self.nav = []
         self.div_topup = {}
-        ctx = Context(self.s)
+        ctx = Context(self.s, self.fx)
         # 시작 전날 종가로 첫 목표를 정함
         prev_days = [d for d in s0.dates if d < cal[0]]
         ctx.today = prev_days[-1] if prev_days else cal[0]

@@ -1,6 +1,7 @@
 """백테스트용 공개 시세 내려받기 (주문·계좌와 무관, 조회 전용).
 
-실행: python3 scripts/fetch_prices.py
+실행: python3 scripts/fetch_prices.py            (기본 묶음)
+      python3 scripts/fetch_prices.py research   (연구용 섹터·국가·팩터 ETF + Fama-French 팩터)
 결과: data/prices/<심볼>.csv, data/prices/<심볼>_div.csv, data/prices/fx_usdkrw_fred.csv,
       data/prices/manifest.json (언제, 어디서 받았는지)
 
@@ -34,16 +35,36 @@ SYMBOLS = [
     # 지수·환율 (교차 확인용)
     "^GSPC", "^KS11", "KRW=X",
 ]
+# 연구용 추가 묶음: python3 scripts/fetch_prices.py research
+RESEARCH = [
+    # 미국 섹터 SPDR 9개 (1998-12 상장, 처음부터 있던 것만 써서 생존 편향 없음)
+    "XLB", "XLE", "XLF", "XLI", "XLK", "XLP", "XLU", "XLV", "XLY",
+    # 국가 ETF (iShares, 2000년 이전 상장분)
+    "EWA", "EWC", "EWD", "EWG", "EWH", "EWI", "EWJ", "EWK", "EWL", "EWM", "EWN", "EWO", "EWP",
+    "EWQ", "EWS", "EWU", "EWW", "EWY", "EWZ", "EWT", "EEM",
+    # 미국 스타일·팩터 ETF
+    "RSP", "IWD", "IWF", "IWN", "IWO", "IWM", "MDY", "VBR", "VTV", "VUG", "VIG", "DVY", "SCHD",
+    "MTUM", "QUAL", "USMV", "VLUE", "SIZE", "SPLV", "QQQ",
+    # 국내 업종·스타일 ETF
+    "091160.KS", "091170.KS", "091180.KS", "102960.KS", "102970.KS", "117460.KS", "117680.KS",
+    "117700.KS", "140700.KS", "140710.KS", "229200.KS", "279530.KS", "161510.KS", "211560.KS",
+    "104530.KS",
+]
+FRENCH = {
+    "ff5_factors_monthly.zip": "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/ftp/F-F_Research_Data_5_Factors_2x3_CSV.zip",
+    "ff_momentum_monthly.zip": "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/ftp/F-F_Momentum_Factor_CSV.zip",
+}
 START = 946684800  # 2000-01-01
 UA = {"User-Agent": "Mozilla/5.0 (backtest data fetch)"}
 
 
-def get(url):
+def get(url, binary=False):
     req = urllib.request.Request(url, headers=UA)
     for attempt in range(4):
         try:
             with urllib.request.urlopen(req, timeout=60) as r:
-                return r.read().decode("utf-8")
+                data = r.read()
+                return data if binary else data.decode("utf-8")
         except Exception as e:  # 네트워크 일시 오류는 잠시 후 재시도
             if attempt == 3:
                 raise
@@ -97,9 +118,23 @@ def fetch_fred(series="DEXKOUS"):
 
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
-    manifest = {"fetched_at_utc": dt.datetime.utcnow().isoformat(timespec="seconds") + "Z", "files": {}}
+    research = len(sys.argv) > 1 and sys.argv[1] == "research"
+    symbols = RESEARCH if research else SYMBOLS
+    mpath = OUT / "manifest.json"
+    manifest = json.loads(mpath.read_text()) if mpath.exists() else {"files": {}}
+    manifest["fetched_at_utc" + ("_research" if research else "")] = \
+        dt.datetime.utcnow().isoformat(timespec="seconds") + "Z"
     ok = True
-    for sym in SYMBOLS:
+    if research:
+        for fname, url in FRENCH.items():
+            try:
+                (OUT / fname).write_bytes(get(url, binary=True))
+                manifest["files"][fname] = {"source": url}
+                print(f"[완료] {fname}")
+            except Exception as e:
+                print(f"[실패] {fname}: {e}")
+                ok = False
+    for sym in symbols:
         name = sym.replace("^", "IDX_").replace("=", "_")
         try:
             url, rows, divs, splits, ccy = fetch_yahoo(sym)
@@ -122,6 +157,8 @@ def main():
         print(f"[완료] {sym}: {len(rows)}일, 분배금 {len(divs)}건, {rows[0][0]}~{rows[-1][0]}")
         time.sleep(1)
     try:
+        if research:
+            raise StopIteration
         url, rows = fetch_fred()
         with open(OUT / "fx_usdkrw_fred.csv", "w", newline="") as f:
             w = csv.writer(f)
@@ -130,10 +167,12 @@ def main():
         manifest["files"]["fx_usdkrw_fred"] = {"source": url, "rows": len(rows),
                                                "first": rows[0][0], "last": rows[-1][0]}
         print(f"[완료] FRED DEXKOUS: {len(rows)}일, {rows[0][0]}~{rows[-1][0]}")
+    except StopIteration:
+        pass
     except Exception as e:
         print(f"[실패] FRED DEXKOUS: {e}")
         ok = False
-    (OUT / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2))
+    mpath.write_text(json.dumps(manifest, ensure_ascii=False, indent=2))
     print("모두 완료" if ok else "일부 실패 (위 [실패] 줄 확인)")
     return 0 if ok else 1
 

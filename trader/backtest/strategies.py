@@ -117,3 +117,38 @@ class RSI2:
             self.inpos = False
             return {self.safe: 1.0}
         return None
+
+
+class TopNMomentum:
+    """상대 모멘텀 순환 (Jegadeesh·Titman 1993, Moskowitz·Grinblatt 1999의 업종 모멘텀을 ETF로).
+    매월 말 universe 를 과거 lookback 개월 총수익(최근 skip 개월 제외)으로 줄 세워 상위 top 개를 같은 비중으로 보유.
+    safe 를 주면 절대 모멘텀 필터: 고른 종목의 수익이 safe 보다 낮으면 그 몫은 safe 로."""
+
+    def __init__(self, universe, calendar_asset, lookback=12, skip=1, top=3, safe=None, in_krw=False,
+                 kr_stock_etfs=()):
+        self.universe = list(universe)
+        self.lookback, self.skip, self.top = lookback, skip, top
+        self.safe = safe
+        self.in_krw = in_krw
+        self.assets = self.universe + ([safe] if safe and safe not in universe else [])
+        self.calendar_asset = calendar_asset
+        self.kr_stock_etfs = kr_stock_etfs
+
+    def on_close(self, ctx, force=False):
+        if not force and not (ctx.trades_today(self.calendar_asset) and ctx.is_month_end(self.calendar_asset)):
+            return None
+        scores = []
+        for a in self.universe:
+            r = ctx.total_return(a, self.lookback, self.skip, self.in_krw)
+            if r is not None:
+                scores.append((r, a))
+        if len(scores) < self.top:
+            return {self.safe: 1.0} if self.safe else None
+        scores.sort(reverse=True)
+        pick = scores[:self.top]
+        w = {}
+        safe_r = ctx.total_return(self.safe, self.lookback, self.skip, self.in_krw) if self.safe else None
+        for r, a in pick:
+            k = self.safe if (self.safe and safe_r is not None and r < safe_r) else a
+            w[k] = w.get(k, 0.0) + 1.0 / self.top
+        return w
