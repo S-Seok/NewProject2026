@@ -50,10 +50,25 @@ RESEARCH = [
     "117700.KS", "140700.KS", "140710.KS", "229200.KS", "279530.KS", "161510.KS", "211560.KS",
     "104530.KS",
 ]
+B = "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/ftp/"
 FRENCH = {
     "ff5_factors_monthly.zip": "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/ftp/F-F_Research_Data_5_Factors_2x3_CSV.zip",
     "ff_momentum_monthly.zip": "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/ftp/F-F_Momentum_Factor_CSV.zip",
 }
+# 3차 연구(변동성·개별 종목 팩터): python3 scripts/fetch_prices.py french
+FRENCH2 = {
+    "ff3_factors_monthly.zip": B + "F-F_Research_Data_Factors_CSV.zip",
+    "ff_st_reversal_monthly.zip": B + "F-F_ST_Reversal_Factor_CSV.zip",
+    "ff_st_reversal_daily.zip": B + "F-F_ST_Reversal_Factor_daily_CSV.zip",
+    "ff_lt_reversal_monthly.zip": B + "F-F_LT_Reversal_Factor_CSV.zip",
+    "ff_port_var.zip": B + "Portfolios_Formed_on_VAR_CSV.zip",
+    "ff_port_resvar.zip": B + "Portfolios_Formed_on_RESVAR_CSV.zip",
+    "ff_port_beta.zip": B + "Portfolios_Formed_on_BETA_CSV.zip",
+    "ff_port_op.zip": B + "Portfolios_Formed_on_OP_CSV.zip",
+    "ff_port_beme.zip": B + "Portfolios_Formed_on_BE-ME_CSV.zip",
+    "ff_6_me_strev.zip": B + "6_Portfolios_ME_Prior_1_0_CSV.zip",
+}
+FRENCH2_SYMBOLS = ["SPHB"]
 START = 946684800  # 2000-01-01
 UA = {"User-Agent": "Mozilla/5.0 (backtest data fetch)"}
 
@@ -118,15 +133,18 @@ def fetch_fred(series="DEXKOUS"):
 
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
-    research = len(sys.argv) > 1 and sys.argv[1] == "research"
-    symbols = RESEARCH if research else SYMBOLS
+    mode = sys.argv[1] if len(sys.argv) > 1 else ""
+    french = mode == "french"
+    research = mode == "research" or french
+    symbols = FRENCH2_SYMBOLS if french else (RESEARCH if research else SYMBOLS)
+    zips = FRENCH2 if french else FRENCH
     mpath = OUT / "manifest.json"
     manifest = json.loads(mpath.read_text()) if mpath.exists() else {"files": {}}
     manifest["fetched_at_utc" + ("_research" if research else "")] = \
         dt.datetime.utcnow().isoformat(timespec="seconds") + "Z"
     ok = True
     if research:
-        for fname, url in FRENCH.items():
+        for fname, url in zips.items():
             try:
                 (OUT / fname).write_bytes(get(url, binary=True))
                 manifest["files"][fname] = {"source": url}
