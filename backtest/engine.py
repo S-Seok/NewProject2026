@@ -13,6 +13,7 @@ FEE = 0.00015      # 매매 수수료 (편도)
 TAX = 0.0020       # 증권거래세 + 농특세 (주식 매도 시). ETF는 0
 SLIP = 0.0005      # 슬리피지 (편도)
 GAIN_TAX = 0.154   # 국내 주식형이 아닌 ETF의 매매차익 배당소득세 (근사)
+DIV_TAX = 0.154    # 배당·분배금 배당소득세
 
 
 @dataclass
@@ -31,6 +32,7 @@ class Portfolio:
     gain_tax_cols: frozenset = frozenset()
     positions: dict = field(default_factory=dict)
     trades: list = field(default_factory=list)
+    dividends: list = field(default_factory=list)   # (날짜 인덱스, 세후 배당금)
 
     def buy(self, j, px, budget, i, stop=0.0):
         if j in self.positions or not px == px or px <= 0:
@@ -64,10 +66,18 @@ def run(strategy, M, capital=1_000_000):
     for i in range(n):
         for j in [j for j in pf.positions if M.last_valid[j] < i]:
             pf.sell(j, Cf[i, j], i, "delisted")  # 상장폐지·합병: 마지막 종가로 정리
+        for j, p in pf.positions.items():           # 배당락일 전부터 보유한 종목의 배당 (세후, 배당락일에 입금 가정)
+            if M.D[i, j] > 0:
+                amt = p.shares * M.D[i, j] * (1 - DIV_TAX)
+                pf.cash += amt
+                pf.dividends.append((i, amt))
         prev = Cf[i - 1] if i else Cf[i]
         strategy.equity_prev = pf.cash + sum(p.shares * prev[j] for j, p in pf.positions.items())
         strategy.on_day(i, pf)
         curve[i] = pf.cash + sum(p.shares * Cf[i, j] for j, p in pf.positions.items())
+    strategy.dividends = pd.Series({M.dates[i]: 0.0 for i, _ in pf.dividends}, dtype=float)
+    for i, amt in pf.dividends:
+        strategy.dividends[M.dates[i]] += amt
     return pd.Series(curve, index=M.dates), pf.trades
 
 

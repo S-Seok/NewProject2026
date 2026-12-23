@@ -56,6 +56,40 @@ def download(codes, refresh=False, workers=6):
     return names
 
 
+YCACHE = CACHE.parent / "yahoo_div"
+YURL = "https://query1.finance.yahoo.com/v8/finance/chart/{}?period1=1230768000&period2=4102444800&interval=1d&events=div"
+
+
+def download_dividends(codes, refresh=False, workers=4):
+    """야후 파이낸스에서 종목별 배당(분배금) 기록을 받는다: [[배당락일, 주당금액, 그날 야후 종가], ...].
+    상장폐지 종목은 제공되지 않는다 (빈 목록으로 저장)."""
+    YCACHE.mkdir(parents=True, exist_ok=True)
+
+    def one(code):
+        f = YCACHE / f"{code}.json"
+        if f.exists() and not refresh:
+            return
+        out = []
+        for suffix in (".KS", ".KQ"):
+            try:
+                req = urllib.request.Request(YURL.format(code + suffix), headers={"User-Agent": "Mozilla/5.0"})
+                with urllib.request.urlopen(req, timeout=30) as r:
+                    res = json.loads(r.read())["chart"]["result"][0]
+            except Exception:
+                continue
+            ts = res.get("timestamp") or []
+            close = dict(zip(ts, res["indicators"]["quote"][0]["close"])) if ts else {}
+            day = lambda t: pd.Timestamp(t + 9 * 3600, unit="s").strftime("%Y-%m-%d")
+            cl = {day(t): c for t, c in close.items() if c}
+            for d in (res.get("events") or {}).get("dividends", {}).values():
+                out.append([day(d["date"]), d["amount"], cl.get(day(d["date"]))])
+            break
+        f.write_text(json.dumps(sorted(out)))
+
+    with ThreadPoolExecutor(workers) as ex:
+        list(ex.map(one, codes))
+
+
 def names():
     return json.loads((CACHE / "_names.json").read_text())
 
@@ -84,6 +118,30 @@ class Market:
         n = len(cal)
         self.last_valid = np.where(valid.any(0), n - 1 - valid[::-1].argmax(0), -1)
         self.eligible = pd.DataFrame(True, index=cal, columns=self.syms)
+        self.D = self._dividends()
+
+    def _dividends(self):
+        """배당락일 x 종목의 주당 배당금 (네이버 수정주가 기준으로 환산). 기록이 없으면 0."""
+        D = np.zeros(self.C.shape)
+        for s, j in self.col.items():
+            f = YCACHE / f"{s}.json"
+            if not f.exists():
+                continue
+            for day, amt, yclose in json.loads(f.read_text()):
+                i = self.dates.searchsorted(pd.Timestamp(day))
+                if i >= len(self.dates) or (self.dates[i] - pd.Timestamp(day)).days > 7:
+                    continue
+                px = self.Cf.iat[i, j]
+                if not px == px:
+                    continue
+                if yclose and yclose > 0:
+                    k = px / yclose          # 두 데이터의 주가 기준(분할·증자 조정) 차이를 맞춘다
+                    if 0.9 < k < 1.1:
+                        k = 1.0
+                    amt *= k
+                if 0 < amt < 0.25 * px:      # 주가의 25%를 넘는 값은 오류로 보고 버린다
+                    D[i, j] += amt
+        return D
 
     def liquidity_filter(self, top=100, window=60):
         """전일까지의 60일 평균 거래대금 상위 top 종목만 신규 매수 대상 (시점별 유니버스)."""

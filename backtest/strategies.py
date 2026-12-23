@@ -319,14 +319,20 @@ class Livermore(Strategy):
 
 
 class Buffett(Strategy):
-    """기준선: 코스피200 ETF(KODEX 200)를 첫날 사서 보유. 분배금은 반영하지 않음."""
+    """기준선: 코스피200 ETF(KODEX 200)를 첫날 사서 보유. 분배금은 세후로 받아 매월 재투자."""
     name, investor, slots, sell_tax = "KR-Buffett", "워런 버핏", 1, 0.0
     only = ["069500"]
 
     def on_day(self, i, pf):
         j = self.M.col["069500"]
-        if not pf.positions:
-            pf.buy(j, self.O[i, j], pf.cash, i)
+        o = self.O[i, j]
+        if j not in pf.positions:
+            pf.buy(j, o, pf.cash, i)
+        elif self.month_start[i] and pf.cash >= o * 1.002:
+            p, n = pf.positions[j], int(pf.cash // (o * 1.00065))
+            p.shares += n
+            p.cost += n * o * 1.00065
+            pf.cash -= n * o * 1.00065
 
 
 STOCK = [Williams, Turtle, Minervini, Connors, Darvas, Driehaus]
