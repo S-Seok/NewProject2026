@@ -119,6 +119,8 @@ class Market:
         self.last_valid = np.where(valid.any(0), n - 1 - valid[::-1].argmax(0), -1)
         self.eligible = pd.DataFrame(True, index=cal, columns=self.syms)
         self.D = self._dividends()
+        bench = pd.read_csv(CACHE / f"{BENCHMARK}.csv", index_col=0, parse_dates=True)["Close"]
+        self.bench = bench.reindex(cal).ffill()   # 시장 국면 판단용 코스피200 ETF 종가
 
     def _dividends(self):
         """배당락일 x 종목의 주당 배당금 (네이버 수정주가 기준으로 환산). 기록이 없으면 0."""
