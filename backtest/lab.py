@@ -49,7 +49,7 @@ def registry():
 
 def markets():
     wide = list(dict.fromkeys(U.VINTAGE_2015 + U.LATER + U.CURRENT_58))
-    etfs = list(dict.fromkeys(list(U.ETFS) + U.DIVIDEND_ETFS + U.SECTOR_ETFS))
+    etfs = list(dict.fromkeys(list(U.ETFS) + U.DIVIDEND_ETFS + U.SECTOR_ETFS + U.EXTRA_ETFS))
     codes = list(dict.fromkeys(wide + U.DIVIDEND_EXTRA + etfs))
     refresh = "--refresh" in sys.argv
     D.download(codes, refresh=refresh)
