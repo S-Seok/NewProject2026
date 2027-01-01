@@ -41,7 +41,7 @@
 - 최악의 경우 손실: 약 120만 원 (400만 원의 약 30%)
 
 ## 현재 상태와 CIO 결정 (2026-12-23)
-전략 21개 평가 완료 (`docs/leaderboard.md`, `docs/research-log.md`). 매일 새 전략 5~10개를 추가 평가한다 (`python -m backtest.lab`). 1차 관문 통과는 PLUS 고배당주 보유 1개. 매매 전략은 아직 통과한 것이 없다.
+전략 54개 평가 (2027-01-01 기준, `docs/leaderboard.md`, `docs/research-log.md`). 1차·최종 관문을 모두 통과한 것은 PLUS 고배당주 보유와 KR-DividendOrIndex 2개. 후자는 기간을 바꾸면 기준선에 져서 견고성이 부족하므로 자금을 배정하지 않고 모의 운용만 한다 (`docs/paper.md`).
 
 | 구분 | 에이전트 | 운용 대상 | 금액 | 상태 |
 |---|---|---|---|---|

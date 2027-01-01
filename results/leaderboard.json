@@ -1,6 +1,6 @@
 {
  "data_through": "2026-12-30",
- "trials": 44,
+ "trials": 54,
  "periods": {
   "학습": [
    "2016-01-01",
@@ -91,6 +91,68 @@
    "trades_per_month": 0.161,
    "gate1": true,
    "final": true
+  },
+  {
+   "no": 45,
+   "name": "V-Daily 6종목",
+   "investor": "매개변수 변형",
+   "kind": "stock",
+   "added": "2027-01-01",
+   "rule": "KR-Breadth-DailyExit 변형: 보유 4 → 6종목",
+   "periods": {
+    "학습": {
+     "cagr": 0.16621766318838183,
+     "mdd": -0.2175070177603865,
+     "excess": 0.07040882837675211,
+     "wins": "3/4"
+    },
+    "검증": {
+     "cagr": 0.1891686843036483,
+     "mdd": -0.26408726543412125,
+     "excess": 0.09424780478744121,
+     "wins": "4/4"
+    },
+    "최종": {
+     "cagr": 0.21179541543246794,
+     "mdd": -0.35391112691893956,
+     "excess": -0.1382149111112938,
+     "wins": "0/4"
+    }
+   },
+   "trades_per_month": 2.065,
+   "gate1": true,
+   "final": false
+  },
+  {
+   "no": 46,
+   "name": "V-Daily 8종목",
+   "investor": "매개변수 변형",
+   "kind": "stock",
+   "added": "2027-01-01",
+   "rule": "KR-Breadth-DailyExit 변형: 보유 4 → 8종목",
+   "periods": {
+    "학습": {
+     "cagr": 0.15193750076727475,
+     "mdd": -0.19888943614247956,
+     "excess": 0.05612866595564503,
+     "wins": "4/4"
+    },
+    "검증": {
+     "cagr": 0.18893176670012557,
+     "mdd": -0.24114081946517374,
+     "excess": 0.09401088718391848,
+     "wins": "3/4"
+    },
+    "최종": {
+     "cagr": 0.2290481585584957,
+     "mdd": -0.3027370420753816,
+     "excess": -0.12096216798526604,
+     "wins": "0/4"
+    }
+   },
+   "trades_per_month": 2.6390000000000002,
+   "gate1": true,
+   "final": false
   },
   {
    "no": 39,
@@ -202,6 +264,58 @@
    "final": null
   },
   {
+   "no": 51,
+   "name": "V-PStop -10%",
+   "investor": "매개변수 변형",
+   "kind": "stock",
+   "added": "2027-01-01",
+   "rule": "KR-Breadth-PortfolioStop 변형: 계좌 손절 -15 → -10%",
+   "periods": {
+    "학습": {
+     "cagr": 0.16005048301811542,
+     "mdd": -0.3374447245908701,
+     "excess": 0.0642416482064857,
+     "wins": "0/4"
+    },
+    "검증": {
+     "cagr": 0.17241887247503163,
+     "mdd": -0.42725710195912775,
+     "excess": 0.07749799295882454,
+     "wins": "3/4"
+    },
+    "최종": null
+   },
+   "trades_per_month": 1.617,
+   "gate1": false,
+   "final": null
+  },
+  {
+   "no": 49,
+   "name": "V-Daily 3개월",
+   "investor": "매개변수 변형",
+   "kind": "stock",
+   "added": "2027-01-01",
+   "rule": "KR-Breadth-DailyExit 변형: 모멘텀 기간 6 → 3개월",
+   "periods": {
+    "학습": {
+     "cagr": 0.2518162730108814,
+     "mdd": -0.2970539824971787,
+     "excess": 0.15600743819925167,
+     "wins": "2/4"
+    },
+    "검증": {
+     "cagr": 0.14554098080500788,
+     "mdd": -0.332096958429333,
+     "excess": 0.05062010128880079,
+     "wins": "4/4"
+    },
+    "최종": null
+   },
+   "trades_per_month": 1.5645,
+   "gate1": false,
+   "final": null
+  },
+  {
    "no": 23,
    "name": "KR-Driehaus-Bull",
    "investor": "드리하우스 + 약세장 회피",
@@ -224,6 +338,110 @@
     "최종": null
    },
    "trades_per_month": 1.3860000000000001,
+   "gate1": false,
+   "final": null
+  },
+  {
+   "no": 52,
+   "name": "V-PStop 6종목",
+   "investor": "매개변수 변형",
+   "kind": "stock",
+   "added": "2027-01-01",
+   "rule": "KR-Breadth-PortfolioStop 변형: 보유 4 → 6종목",
+   "periods": {
+    "학습": {
+     "cagr": 0.1344340153248602,
+     "mdd": -0.3619863953303489,
+     "excess": 0.038625180513230495,
+     "wins": "0/4"
+    },
+    "검증": {
+     "cagr": 0.18880916934156478,
+     "mdd": -0.3516014127148047,
+     "excess": 0.09388828982535768,
+     "wins": "4/4"
+    },
+    "최종": null
+   },
+   "trades_per_month": 2.037,
+   "gate1": false,
+   "final": null
+  },
+  {
+   "no": 48,
+   "name": "V-Daily 폭60%",
+   "investor": "매개변수 변형",
+   "kind": "stock",
+   "added": "2027-01-01",
+   "rule": "KR-Breadth-DailyExit 변형: 시장 폭 기준 50 → 60%",
+   "periods": {
+    "학습": {
+     "cagr": 0.16063862746555346,
+     "mdd": -0.18502097612571455,
+     "excess": 0.06482979265392375,
+     "wins": "4/4"
+    },
+    "검증": {
+     "cagr": 0.09160596026684709,
+     "mdd": -0.26562825891631553,
+     "excess": -0.0033149192493600044,
+     "wins": "1/4"
+    },
+    "최종": null
+   },
+   "trades_per_month": 0.833,
+   "gate1": false,
+   "final": null
+  },
+  {
+   "no": 54,
+   "name": "V-Switch 12개월",
+   "investor": "매개변수 변형",
+   "kind": "etf",
+   "added": "2027-01-01",
+   "rule": "KR-DividendOrIndex 변형: 비교 기간 6 → 12개월",
+   "periods": {
+    "학습": {
+     "cagr": 0.08841083227745761,
+     "mdd": -0.202841382322686,
+     "excess": -0.00739800253417211,
+     "wins": "0/2"
+    },
+    "검증": {
+     "cagr": 0.1757795285823548,
+     "mdd": -0.3425912421173424,
+     "excess": 0.0808586490661477,
+     "wins": "2/2"
+    },
+    "최종": null
+   },
+   "trades_per_month": 0.098,
+   "gate1": false,
+   "final": null
+  },
+  {
+   "no": 53,
+   "name": "V-Switch 3개월",
+   "investor": "매개변수 변형",
+   "kind": "etf",
+   "added": "2027-01-01",
+   "rule": "KR-DividendOrIndex 변형: 비교 기간 6 → 3개월",
+   "periods": {
+    "학습": {
+     "cagr": 0.07883115929252027,
+     "mdd": -0.22167748791758746,
+     "excess": -0.016977675519109447,
+     "wins": "0/2"
+    },
+    "검증": {
+     "cagr": 0.1207846811887795,
+     "mdd": -0.34200904616596006,
+     "excess": 0.025863801672572406,
+     "wins": "2/2"
+    },
+    "최종": null
+   },
+   "trades_per_month": 0.217,
    "gate1": false,
    "final": null
   },
@@ -328,6 +546,32 @@
     "최종": null
    },
    "trades_per_month": 0.13999999999999999,
+   "gate1": false,
+   "final": null
+  },
+  {
+   "no": 50,
+   "name": "V-Daily 12개월",
+   "investor": "매개변수 변형",
+   "kind": "stock",
+   "added": "2027-01-01",
+   "rule": "KR-Breadth-DailyExit 변형: 모멘텀 기간 6 → 12개월",
+   "periods": {
+    "학습": {
+     "cagr": 0.06187707502823547,
+     "mdd": -0.29472480468327794,
+     "excess": -0.033931759783394244,
+     "wins": "1/4"
+    },
+    "검증": {
+     "cagr": 0.14366158464865597,
+     "mdd": -0.38599857169210205,
+     "excess": 0.04874070513244888,
+     "wins": "3/4"
+    },
+    "최종": null
+   },
+   "trades_per_month": 1.3439999999999999,
    "gate1": false,
    "final": null
   },
@@ -640,6 +884,32 @@
     "최종": null
    },
    "trades_per_month": 0.798,
+   "gate1": false,
+   "final": null
+  },
+  {
+   "no": 47,
+   "name": "V-Daily 폭40%",
+   "investor": "매개변수 변형",
+   "kind": "stock",
+   "added": "2027-01-01",
+   "rule": "KR-Breadth-DailyExit 변형: 시장 폭 기준 50 → 40%",
+   "periods": {
+    "학습": {
+     "cagr": 0.024117205581509815,
+     "mdd": -0.501520183218531,
+     "excess": -0.0716916292301199,
+     "wins": "0/4"
+    },
+    "검증": {
+     "cagr": 0.4873251462849362,
+     "mdd": -0.30606552841696527,
+     "excess": 0.3924042667687291,
+     "wins": "4/4"
+    },
+    "최종": null
+   },
+   "trades_per_month": 1.8655,
    "gate1": false,
    "final": null
   },
